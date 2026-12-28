@@ -2,9 +2,11 @@
 
 Simulate a lending workflow in Node.js with SQLite. Use the embedded library or a local HTTP server to test integrations against a [subset of the Fineract v1 API](FEATURES.md).
 
-Node.js 22.15+ · [Features](FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
+Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
 
-## Run locally
+<a id="run-locally"></a>
+
+## Quick start
 
 Run the [repayment example](examples/run.mjs) from this checkout. It uses synthetic data.
 
