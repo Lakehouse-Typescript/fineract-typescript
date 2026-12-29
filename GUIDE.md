@@ -4,6 +4,7 @@
 
 - [Create a client over HTTP](#create-a-client-over-http)
 - [Embed the library](#embed-the-library)
+- [Export repayment rows](#export-repayment-rows)
 - [Serve an embedded database](#serve-an-embedded-database)
 - [Verify the build](#verify-the-build)
 
@@ -56,6 +57,26 @@ The library starts in memory. Pass `{ database: "demo.sqlite", tenant: "north" }
 
 See [the complete example](examples/run.mjs) for loan origination, repayment from savings, and ledger reconciliation.
 
+## Export repayment rows
+
+Use `bank.loans.repaymentRows(loanId)` to read a snapshot of the installment schedule and posted payments. Each `RepaymentRow` contains an ISO date range, a currency code and its decimal precision. Monetary values are safe integers in minor units, ready for JSON or PostgreSQL `bigint` columns.
+
+For the [example loan](examples/run.mjs), try this after disbursement and again after the savings transfers.
+
+```ts
+const rows = bank.loans.repaymentRows(loanId);
+for (const row of rows) {
+  console.log(row.dueDate, row.principalMinor, row.interestMinor, row.outstandingMinor);
+}
+```
+
+The USD 300 loan has three installments of 10,000 cents principal and 300 cents interest. The January 31 anchor gives February 28, March 31 and April 30. Each row starts with `outstandingMinor` of 10,300 and reaches zero after payment.
+
+- `period` starts at 1. The first `fromDate` uses the expected disbursement date until the loan is disbursed, then the actual date.
+- `balanceMinor` is the scheduled principal left after that installment. `totalMinor` is its scheduled principal plus interest.
+- `principalPaidMinor` and `interestPaidMinor` show how payments were allocated. Their sum plus `outstandingMinor` equals `totalMinor`.
+- To process a portfolio one loan at a time, use `for (const id of loanIds) yield* bank.loans.repaymentRows(id)` inside a generator. Scope stored rows by tenant, loan ID and period.
+
 ## Serve an embedded database
 
 ```ts
@@ -84,4 +105,5 @@ The local health endpoint is `GET /fineract-provider/actuator/health`. Keep the 
 
 - `npm test` builds the library and exercises the embedded engine and HTTP API.
 - `npm run check` also verifies declarations, formatting, the packed library, the CLI, and recovery after a server restart.
+- After building, run `node scripts/benchmark-repayment-rows.mjs` in the source checkout to compare direct exports with conversion from the full loan view for 3 and 360 installments.
 - `npm pack` creates a local installable archive.

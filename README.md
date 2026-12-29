@@ -1,6 +1,6 @@
-# Fineract TypeScript — Savings, loans and double-entry accounting
+# Fineract TypeScript
 
-Simulate a lending workflow in Node.js with SQLite. Use the embedded library or a local HTTP server to test integrations against a [subset of the Fineract v1 API](FEATURES.md).
+Follow a loan from disbursement to repayment and check both sides of the ledger. The Node.js library uses SQLite for savings, loans and double-entry accounting. A local HTTP server exposes a [subset of the Fineract v1 API](FEATURES.md) for integration tests.
 
 Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
 
@@ -8,14 +8,14 @@ Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/L
 
 ## Quick start
 
-Run the [repayment example](examples/run.mjs) from this checkout. It uses synthetic data.
+Run the [repayment example](examples/run.mjs) from the repository root with a fictional customer and account.
 
 ```sh
 npm ci
 npm run example
 ```
 
-The example deposits $500 into savings, disburses a $300 loan and pays three $103 installments from savings. It checks the $191 balance, $9 in interest and matching debit and credit totals.
+The customer deposits $500 and repays a $300 loan from savings in three $103 installments. The output shows the remaining balance (`savings: 191`) and interest (`interestPaid: 9`). Debits and credits each total $1,418.
 
 ## Integrate with your application
 

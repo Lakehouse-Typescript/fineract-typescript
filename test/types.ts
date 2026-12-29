@@ -1,4 +1,10 @@
-import { Fineract, type LoanApplication, type Amount, type TransactionInput } from "fineract-typescript";
+import {
+  Fineract,
+  type LoanApplication,
+  type RepaymentRow,
+  type Amount,
+  type TransactionInput,
+} from "fineract-typescript";
 import { createFineractServer } from "fineract-typescript/server";
 
 function verify(bank: Fineract) {
@@ -12,6 +18,9 @@ function verify(bank: Fineract) {
   const loan: LoanApplication = { productId, clientId: id, principal: 150, numberOfRepayments: 3 };
   const loanId: number = bank.loans.apply(loan).resourceId;
   bank.loans.calculateSchedule({ productId });
+  const rows: RepaymentRow[] = bank.loans.repaymentRows(loanId);
+  const dueDate: string = rows[0]!.dueDate;
+  const principalMinor: number = rows[0]!.principalMinor;
   const debt: number = bank.loans.get(loanId).summary.totalOutstanding;
   const payment: TransactionInput = { transactionAmount: debt };
   const amount: Amount = payment.transactionAmount;
@@ -23,6 +32,6 @@ function verify(bank: Fineract) {
   bank.atomic(async () => 1);
   // @ts-expect-error A transfer originates from savings.
   bank.transfers.create({ fromAccountType: 1, fromAccountId: 1, toAccountId: 2, transferAmount: 5 });
-  return { server, amount, total };
+  return { server, amount, total, dueDate, principalMinor };
 }
 void verify;

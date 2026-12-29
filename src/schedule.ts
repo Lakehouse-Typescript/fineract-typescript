@@ -106,8 +106,10 @@ interface Installment {
   principal: number;
   interest: number;
   balance: number;
+  principalPaid: number;
+  interestPaid: number;
 }
-export function buildSchedule(t: Terms, start: string, firstDue?: string): Installment[] {
+export function allocate(t: Terms, start: string, paid = 0, firstDue?: string) {
   const numerator = BigInt(t.rate) * BigInt(perYear(t.rateFrequency) * t.every);
   const denominator = PERCENT * BigInt(perYear(t.frequency));
   let installment = 0;
@@ -119,52 +121,60 @@ export function buildSchedule(t: Terms, start: string, firstDue?: string): Insta
       denominator * (growth - denominator ** BigInt(t.count)),
     );
   }
+  const fixedPrincipal = installment ? 0 : round(BigInt(t.principal), BigInt(t.count));
+  const fixedInterest =
+    t.interest === 1 || numerator === 0n ? round(BigInt(t.principal) * numerator, denominator) : undefined;
   let balance = t.principal,
-    from = start;
-  const rows: Installment[] = [];
+    from = start,
+    unapplied = paid,
+    interestCharged = 0,
+    interestPaid = 0;
+  const anchor = parts(firstDue ?? start);
+  const periods: Installment[] = [];
   for (let i = 1; i <= t.count; i++) {
-    const due = firstDue
-      ? plus(firstDue, t.every * (i - 1), t.frequency)
-      : plus(start, t.every * i, t.frequency);
+    const due = plus(anchor, t.every * (firstDue ? i - 1 : i), t.frequency);
     requireThat(due > from, "First repayment must follow disbursement.", "repaymentsStartingFromDate");
-    const interest = round(BigInt(t.interest === 1 ? t.principal : balance) * numerator, denominator);
+    const interest = fixedInterest ?? round(BigInt(balance) * numerator, denominator);
     const remaining = t.count - i;
-    const nominal = installment ? installment - interest : round(BigInt(t.principal), BigInt(t.count));
+    const nominal = installment ? installment - interest : fixedPrincipal;
     const principal = remaining === 0 ? balance : Math.min(balance - remaining, Math.max(1, nominal));
     balance -= principal;
-    rows.push({ from, due, interest, principal, balance });
+    const paidInterest = Math.min(unapplied, interest);
+    unapplied -= paidInterest;
+    const paidPrincipal = Math.min(unapplied, principal);
+    unapplied -= paidPrincipal;
+    interestCharged = checked(interestCharged + interest);
+    interestPaid += paidInterest;
+    periods.push({
+      from,
+      due,
+      interest,
+      principal,
+      balance,
+      principalPaid: paidPrincipal,
+      interestPaid: paidInterest,
+    });
     from = due;
   }
-  return rows;
-}
-export function allocate(rows: ReturnType<typeof buildSchedule>, paid: number) {
-  let remaining = paid,
-    principalPaid = 0,
-    interestPaid = 0,
-    interestCharged = 0;
-  const periods = rows.map((r) => {
-    const interest = Math.min(remaining, r.interest);
-    remaining -= interest;
-    const principal = Math.min(remaining, r.principal);
-    remaining -= principal;
-    interestPaid = checked(interestPaid + interest);
-    principalPaid = checked(principalPaid + principal);
-    interestCharged = checked(interestCharged + r.interest);
-    return { ...r, principalPaid: principal, interestPaid: interest };
-  });
   requireThat(
-    remaining === 0,
+    unapplied === 0,
     "Repayment exceeds the outstanding balance.",
     "transactionAmount",
     "error.msg.loan.overpayment",
     403,
   );
-  return { periods, principalPaid, interestPaid, interestCharged };
+  return {
+    periods,
+    paid,
+    principalPaid: paid - interestPaid,
+    interestPaid,
+    interestCharged,
+    total: checked(t.principal + interestCharged),
+  };
 }
-export function scheduleView(t: Terms, c: Currency, start: string, paid = 0, firstDue?: string) {
-  const allocation = allocate(buildSchedule(t, start, firstDue), paid);
+export function scheduleView(t: Terms, c: Currency, start: string, allocation: ReturnType<typeof allocate>) {
   const asMoney = (n: number) => amount(n, c);
-  const total = checked(t.principal + allocation.interestCharged);
+  const { total, paid } = allocation;
   const periods = allocation.periods.map((p, i) => {
     const due = p.interest + p.principal,
       settled = p.principalPaid + p.interestPaid;

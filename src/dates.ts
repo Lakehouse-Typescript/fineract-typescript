@@ -58,13 +58,13 @@ export function date(value: unknown, field = "transactionDate", format?: string)
   requireThat(false, "Use an ISO date or a supported Fineract date format.", field);
 }
 export function parts(s: string): [number, number, number] {
-  return s.split("-").map(Number) as [number, number, number];
+  return [Number(s.slice(0, 4)), Number(s.slice(5, 7)), Number(s.slice(8, 10))];
 }
 export function days(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86400000;
 }
-export function plus(start: string, n: number, unit: number): string {
-  const [y, m, d] = parts(start);
+export function plus(start: string | readonly [number, number, number], n: number, unit: number): string {
+  const [y, m, d] = typeof start === "string" ? parts(start) : start;
   if (unit === 0 || unit === 1) {
     const next = new Date(Date.UTC(y, m - 1, d + n * (unit === 1 ? 7 : 1)));
     return iso(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), "dueDate");

@@ -19,15 +19,7 @@ import { date, parts, type DateInput } from "./dates.js";
 import { missing, optional, requireThat, state, supported } from "./errors.js";
 import { type Ledger, type Posting } from "./ledger.js";
 import { amount, checked, sum, units, type Amount } from "./money.js";
-import {
-  allocate,
-  buildSchedule,
-  scheduleView,
-  terms,
-  termsView,
-  type LoanTerms,
-  type Terms,
-} from "./schedule.js";
+import { allocate, scheduleView, terms, termsView, type LoanTerms, type Terms } from "./schedule.js";
 import { type Entity, type Store, Table, result } from "./storage.js";
 
 export interface LoanProductInput extends ProductInput, LoanTerms {
@@ -52,6 +44,24 @@ export interface LoanApplication extends ApplicationInput, LoanTerms {
   expectedDisbursementDate?: DateInput;
   repaymentsStartingFromDate?: DateInput;
   loanType?: string;
+}
+/** One scheduled installment with ISO dates and integer amounts in the loan currency. */
+export interface RepaymentRow {
+  loanId: number;
+  period: number;
+  fromDate: string;
+  dueDate: string;
+  currencyCode: string;
+  decimalPlaces: number;
+  principalMinor: number;
+  interestMinor: number;
+  /** Scheduled principal remaining after this installment. */
+  balanceMinor: number;
+  totalMinor: number;
+  principalPaidMinor: number;
+  interestPaidMinor: number;
+  /** Amount still owed on this installment after posted repayments. */
+  outstandingMinor: number;
 }
 interface LoanProduct extends BaseProduct {
   terms: Terms;
@@ -164,11 +174,12 @@ export class Loans {
       input.repaymentsStartingFromDate === undefined
         ? undefined
         : date(input.repaymentsStartingFromDate, "repaymentsStartingFromDate", input.dateFormat);
-    const preview = scheduleView(t, p.currency, expected, 0, firstDue);
-    return { t, expected, firstDue, preview };
+    const allocation = allocate(t, expected, 0, firstDue);
+    return { t, expected, firstDue, allocation, currency: p.currency };
   }
   calculateSchedule(input: LoanPreview) {
-    return this.prepare(input).preview;
+    const { t, expected, allocation, currency } = this.prepare(input);
+    return scheduleView(t, currency, expected, allocation);
   }
   apply(input: LoanApplication) {
     return this.db.tx(() => {
@@ -210,7 +221,7 @@ export class Loans {
           input.transactionAmount === undefined || units(input.transactionAmount, c) === a.terms.principal,
           "Disburse the approved principal in a single transaction.",
         );
-        scheduleView(a.terms, c, when, 0, a.firstDue);
+        allocate(a.terms, when, 0, a.firstDue);
         a.activated = when;
         a.status = 300;
         this.accounts.save(a);
@@ -262,7 +273,7 @@ export class Loans {
               : units(input.approvedLoanAmount, c, "approvedLoanAmount");
           checkPrincipal(principal, Math.max(p.min, a.terms.count), a.proposed);
           a.terms.principal = principal;
-          scheduleView(a.terms, c, a.expected, 0, a.firstDue);
+          allocate(a.terms, a.expected, 0, a.firstDue);
         }
         if (cmd === "undoapproval") a.terms.principal = a.proposed;
       }
@@ -299,14 +310,11 @@ export class Loans {
         tx.at(-1)?.date ?? a.activated,
       );
       const value = units(input.transactionAmount, p.currency);
-      const rows = buildSchedule(a.terms, a.activated, a.firstDue);
-      const before = paid(tx),
-        after = checked(before + value);
-      const prev = allocate(rows, before),
-        next = allocate(rows, after);
-      const principal = next.principalPaid - prev.principalPaid,
-        interest = next.interestPaid - prev.interestPaid;
+      const next = allocate(a.terms, a.activated, checked(paid(tx) + value), a.firstDue);
       const balance = a.terms.principal - next.principalPaid;
+      // The last active posting carries the principal balance before this repayment.
+      const principal = (tx.at(-1)?.balance ?? a.terms.principal) - balance;
+      const interest = value - principal;
       const saved = this.payments.insert((txId) => ({
         id: txId,
         parentId: a.id,
@@ -408,21 +416,46 @@ export class Loans {
     if (t.parentId !== a.id) missing("loantransaction", transactionId);
     return this.txView(t, this.products.get(a.productId));
   }
-  get(id: number) {
-    const a = this.accounts.get(id),
-      p = this.products.get(a.productId),
-      c = p.currency;
+  private repaymentState(id: number) {
+    const a = this.accounts.get(id);
+    const p = this.products.get(a.productId);
     const tx = this.payments.all(a.id);
     const start = a.activated ?? a.expected;
-    const total = paid(tx);
-    const schedule = scheduleView(a.terms, c, start, total, a.firstDue);
-    const allocation = allocate(buildSchedule(a.terms, start, a.firstDue), total);
+    const allocation = allocate(a.terms, start, paid(tx), a.firstDue);
+    return { a, p, tx, start, allocation };
+  }
+  /** Snapshot of installments in due-date order, starting with period one. */
+  repaymentRows(id: number): RepaymentRow[] {
+    return this.db.tx(() => {
+      const { a, p, allocation } = this.repaymentState(id);
+      return allocation.periods.map((r, i) => ({
+        loanId: a.id,
+        period: i + 1,
+        fromDate: r.from,
+        dueDate: r.due,
+        currencyCode: p.currency.code,
+        decimalPlaces: p.currency.decimalPlaces,
+        principalMinor: r.principal,
+        interestMinor: r.interest,
+        balanceMinor: r.balance,
+        totalMinor: r.principal + r.interest,
+        principalPaidMinor: r.principalPaid,
+        interestPaidMinor: r.interestPaid,
+        outstandingMinor: r.principal + r.interest - r.principalPaid - r.interestPaid,
+      }));
+    }, false);
+  }
+  get(id: number) {
+    const { a, p, tx, start, allocation } = this.repaymentState(id);
+    const c = p.currency;
+    const schedule = scheduleView(a.terms, c, start, allocation);
     const principalOutstanding = a.terms.principal - allocation.principalPaid;
     const interestOutstanding = allocation.interestCharged - allocation.interestPaid;
+    const today = this.db.today();
     const overdue = a.activated
       ? sum(
           allocation.periods
-            .filter((r) => r.due < this.db.today())
+            .filter((r) => r.due < today)
             .map((r) => r.principal + r.interest - r.principalPaid - r.interestPaid),
         )
       : 0;

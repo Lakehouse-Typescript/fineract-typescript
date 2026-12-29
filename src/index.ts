@@ -14,7 +14,7 @@ export type { DateInput, Format } from "./dates.js";
 export type { TransactionInput, ActionInput, ApplicationInput, ProductInput } from "./common.js";
 export type { Clients, ClientInput } from "./clients.js";
 export type { GLAccountInput, JournalFilter, JournalInput, JournalLine, Ledger } from "./ledger.js";
-export type { LoanProductInput, LoanApplication, LoanPreview, Loans } from "./loans.js";
+export type { LoanProductInput, LoanApplication, LoanPreview, Loans, RepaymentRow } from "./loans.js";
 export type { LoanTerms } from "./schedule.js";
 export type { SavingsProductInput, SavingsApplication, Savings } from "./savings.js";
 export type { TransferInput, Transfers } from "./transfers.js";
