@@ -2,7 +2,7 @@
 
 Follow a loan from disbursement to repayment and check both sides of the ledger. The Node.js library uses SQLite for savings, loans and double-entry accounting. A local HTTP server exposes a [subset of the Fineract v1 API](FEATURES.md) for integration tests.
 
-Node.js 22.15+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
+Node.js 22.15+ · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
 
 <a id="run-locally"></a>
 
@@ -18,5 +18,11 @@ npm run example
 The customer deposits $500 and repays a $300 loan from savings in three $103 installments. The output shows the remaining balance (`savings: 191`) and interest (`interestPaid: 9`). Debits and credits each total $1,418.
 
 ## Integrate with your application
+
+## Command line
+
+After `npm run build`, use `node dist/cli.js --help` for options or `node dist/cli.js --version` to check the version. The installed command is `fineract-typescript`.
+
+Set `FINERACT_DB` to a local SQLite file to keep accounts between runs. Use `PORT` to give the HTTP service a separate address when running more than one example.
 
 [Create a client over HTTP](GUIDE.md#create-a-client-over-http) · [Embed the library](GUIDE.md#embed-the-library) · [Configure tenants](GUIDE.md#serve-an-embedded-database) · [Verify the build](GUIDE.md#verify-the-build)
