@@ -75,7 +75,8 @@ The USD 300 loan has three installments of 10,000 cents principal and 300 cents 
 - `period` starts at 1. The first `fromDate` uses the expected disbursement date until the loan is disbursed, then the actual date.
 - `balanceMinor` is the scheduled principal left after that installment. `totalMinor` is its scheduled principal plus interest.
 - `principalPaidMinor` and `interestPaidMinor` show how payments were allocated. Their sum plus `outstandingMinor` equals `totalMinor`.
-- To process a portfolio one loan at a time, use `for (const id of loanIds) yield* bank.loans.repaymentRows(id)` inside a generator. Scope stored rows by tenant, loan ID and period.
+- Pass an array of loan IDs for one consistent portfolio snapshot. `bank.loans.repaymentRows([7, 3, 7])` returns the periods of loan 7, then loan 3, then a fresh copy of loan 7. An empty array returns an empty result. The entire request succeeds together and a missing loan raises a 404.
+- For large portfolios, pass one page of IDs at a time to bound memory. Each page reads its own snapshot. Scope stored rows by tenant, loan ID and period.
 
 ## Serve an embedded database
 

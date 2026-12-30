@@ -19,6 +19,7 @@ function verify(bank: Fineract) {
   const loanId: number = bank.loans.apply(loan).resourceId;
   bank.loans.calculateSchedule({ productId });
   const rows: RepaymentRow[] = bank.loans.repaymentRows(loanId);
+  const portfolio: RepaymentRow[] = bank.loans.repaymentRows([loanId] as const);
   const dueDate: string = rows[0]!.dueDate;
   const principalMinor: number = rows[0]!.principalMinor;
   const debt: number = bank.loans.get(loanId).summary.totalOutstanding;
@@ -32,6 +33,6 @@ function verify(bank: Fineract) {
   bank.atomic(async () => 1);
   // @ts-expect-error A transfer originates from savings.
   bank.transfers.create({ fromAccountType: 1, fromAccountId: 1, toAccountId: 2, transferAmount: 5 });
-  return { server, amount, total, dueDate, principalMinor };
+  return { server, amount, total, dueDate, principalMinor, portfolio };
 }
 void verify;

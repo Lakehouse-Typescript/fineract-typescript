@@ -16,7 +16,7 @@ import {
   transition,
 } from "./common.js";
 import { date, parts, type DateInput } from "./dates.js";
-import { missing, optional, requireThat, state, supported } from "./errors.js";
+import { int, missing, optional, requireThat, state, supported } from "./errors.js";
 import { type Ledger, type Posting } from "./ledger.js";
 import { amount, checked, sum, units, type Amount } from "./money.js";
 import { allocate, scheduleView, terms, termsView, type LoanTerms, type Terms } from "./schedule.js";
@@ -92,6 +92,24 @@ interface LoanTx extends Entity {
 function paid(tx: LoanTx[]) {
   return sum(tx.filter((t) => !t.reversed && t.type === 2).map((t) => t.value));
 }
+function installmentRows(a: Loan, p: LoanProduct, allocation: ReturnType<typeof allocate>): RepaymentRow[] {
+  return allocation.periods.map((r, i) => ({
+    loanId: a.id,
+    period: i + 1,
+    fromDate: r.from,
+    dueDate: r.due,
+    currencyCode: p.currency.code,
+    decimalPlaces: p.currency.decimalPlaces,
+    principalMinor: r.principal,
+    interestMinor: r.interest,
+    balanceMinor: r.balance,
+    totalMinor: r.principal + r.interest,
+    principalPaidMinor: r.principalPaid,
+    interestPaidMinor: r.interestPaid,
+    outstandingMinor: r.principal + r.interest - r.principalPaid - r.interestPaid,
+  }));
+}
+
 function checkPrincipal(value: number, min: number, max?: number) {
   requireThat(
     value >= min && (max === undefined || value <= max),
@@ -424,25 +442,37 @@ export class Loans {
     const allocation = allocate(a.terms, start, paid(tx), a.firstDue);
     return { a, p, tx, start, allocation };
   }
-  /** Snapshot of installments in due-date order, starting with period one. */
-  repaymentRows(id: number): RepaymentRow[] {
+  /** One consistent snapshot in requested loan order, then installment order. */
+  repaymentRows(loan: number | readonly number[]): RepaymentRow[] {
+    const ids = Array.isArray(loan) ? Array.from(loan, (id) => int(id, "id")) : [int(loan, "id")];
+    if (!ids.length) return [];
     return this.db.tx(() => {
-      const { a, p, allocation } = this.repaymentState(id);
-      return allocation.periods.map((r, i) => ({
-        loanId: a.id,
-        period: i + 1,
-        fromDate: r.from,
-        dueDate: r.due,
-        currencyCode: p.currency.code,
-        decimalPlaces: p.currency.decimalPlaces,
-        principalMinor: r.principal,
-        interestMinor: r.interest,
-        balanceMinor: r.balance,
-        totalMinor: r.principal + r.interest,
-        principalPaidMinor: r.principalPaid,
-        interestPaidMinor: r.interestPaid,
-        outstandingMinor: r.principal + r.interest - r.principalPaid - r.interestPaid,
-      }));
+      if (ids.length === 1) {
+        const { a, p, allocation } = this.repaymentState(ids[0]!);
+        return installmentRows(a, p, allocation);
+      }
+      const accounts = new Map<number, Loan>();
+      const productIds = new Set<number>();
+      for (const a of this.accounts.matching("id", ids)) {
+        accounts.set(a.id, a);
+        productIds.add(a.productId);
+      }
+      for (const id of ids) if (!accounts.has(id)) missing("loan", id);
+      const products = new Map<number, LoanProduct>();
+      for (const p of this.products.matching("id", [...productIds])) products.set(p.id, p);
+      const totals = new Map<number, number>();
+      for (const tx of this.payments.matching("parent", ids)) {
+        if (tx.reversed || tx.type !== 2) continue;
+        totals.set(tx.parentId, checked((totals.get(tx.parentId) ?? 0) + tx.value));
+      }
+      const rows: RepaymentRow[] = [];
+      for (const id of ids) {
+        const a = accounts.get(id)!;
+        const p = products.get(a.productId) ?? missing("loanproduct", a.productId);
+        const allocation = allocate(a.terms, a.activated ?? a.expected, totals.get(id), a.firstDue);
+        rows.push(...installmentRows(a, p, allocation));
+      }
+      return rows;
     }, false);
   }
   get(id: number) {

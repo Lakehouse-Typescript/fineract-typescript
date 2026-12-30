@@ -172,6 +172,15 @@ export class Table<T extends Entity> {
       parent === undefined ? stmt.all(this.db.tenant, this.kind) : stmt.all(this.db.tenant, this.kind, parent)
     ).map((row) => this.parse(row));
   }
+  /** Use one bound JSON array for any number of keys. Shared and repeated IDs match once. */
+  *matching(field: "id" | "parent", ids: readonly number[]): Iterable<T> {
+    const query = this.db.sql.prepare(
+      "SELECT body FROM ft_records WHERE tenant=? AND kind=? AND " +
+        field +
+        " IN (SELECT value FROM json_each(?))",
+    );
+    for (const row of query.iterate(this.db.tenant, this.kind, JSON.stringify(ids))) yield this.parse(row);
+  }
   insert(make: (id: number) => T): T {
     const item = make(this.db.next(this.kind));
     return this.save(item);

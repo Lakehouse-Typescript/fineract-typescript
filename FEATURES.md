@@ -40,7 +40,7 @@ For account details use `associations=transactions`, `associations=repaymentSche
 | Dates | ISO dates, English month names, numeric day-first dates and date arrays are accepted. Month-first numeric input uses an explicit `MM/dd/yyyy` format. Date responses use year, month and day arrays. |
 | Savings | Daily closing balances accrue simple annual interest on a 360, 365 or 366 day basis. Explicit posting includes the posting date. Posted interest participates from the following day. |
 | Loan terms | Individual loans use one disbursement, fixed installments, and flat or declining interest. The schedule supports equal principal or equal installments. Each period has a full periodic rate, including a custom first due date. |
-| Embedded export | `bank.loans.repaymentRows(id)` returns scheduled and paid amounts in integer minor units with ISO dates and currency precision. See [Export repayment rows](GUIDE.md#export-repayment-rows). |
+| Embedded export | `bank.loans.repaymentRows(id)` and `bank.loans.repaymentRows(ids)` read a consistent snapshot of scheduled and paid amounts in integer minor units with ISO dates and currency precision. See [Export repayment rows](GUIDE.md#export-repayment-rows). |
 | Allocation | Repayments settle the oldest installment first, interest before principal. An early payment follows the original schedule. The final payment closes the loan. |
 | Reversal | Reverse eligible postings in reverse chronological order. Each reversal retains the original and posts opposite ledger lines. A corrected repayment is one atomic reversal and replacement. |
 | Transfers | Savings is type 2 and a loan is type 1. Both legs require the same currency and accounting rule. A failed leg rolls back the transfer and its journals. |
