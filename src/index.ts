@@ -77,3 +77,8 @@ export class Fineract {
     this.store.close();
   }
 }
+
+export type Client = ReturnType<Clients["get"]>;
+export type LoanAccount = ReturnType<Loans["get"]>;
+export type SavingsAccount = ReturnType<Savings["get"]>;
+export type ClientAccounts = ReturnType<Fineract["clientAccounts"]>;

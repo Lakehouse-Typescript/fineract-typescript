@@ -2,7 +2,7 @@
 
 Follow a loan from disbursement to repayment and check both sides of the ledger. The Node.js library uses SQLite for savings, loans and double-entry accounting. A local HTTP server exposes a [subset of the Fineract v1 API](FEATURES.md) for integration tests.
 
-Node.js 22.15+ · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
+Node.js 22.15+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/fineract-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs)
 
 <a id="run-locally"></a>
 
@@ -26,3 +26,15 @@ After `npm run build`, use `node dist/cli.js --help` for options or `node dist/c
 Set `FINERACT_DB` to a local SQLite file to keep accounts between runs. Use `PORT` to give the HTTP service a separate address when running more than one example.
 
 [Create a client over HTTP](GUIDE.md#create-a-client-over-http) · [Embed the library](GUIDE.md#embed-the-library) · [Configure tenants](GUIDE.md#serve-an-embedded-database) · [Verify the build](GUIDE.md#verify-the-build)
+
+## Install from source
+
+From the repository root, install this checkout in a temporary project. The last command prints the version of the installed `fineract-typescript` CLI.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+"$app/node_modules/.bin/fineract-typescript" --version
+```
