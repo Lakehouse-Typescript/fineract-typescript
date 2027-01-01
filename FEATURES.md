@@ -43,7 +43,7 @@ For account details use `associations=transactions`, `associations=repaymentSche
 | Embedded export | `bank.loans.repaymentRows(id)` and `bank.loans.repaymentRows(ids)` read a consistent snapshot of scheduled and paid amounts in integer minor units with ISO dates and currency precision. See [Export repayment rows](GUIDE.md#export-repayment-rows). |
 | Allocation | Repayments settle the oldest installment first, interest before principal. An early payment follows the original schedule. The final payment closes the loan. |
 | Reversal | Reverse eligible postings in reverse chronological order. Each reversal retains the original and posts opposite ledger lines. A corrected repayment is one atomic reversal and replacement. |
-| Transfers | Savings is type 2 and a loan is type 1. Both legs require the same currency and accounting rule. A failed leg rolls back the transfer and its journals. |
+| Transfers | Savings is type 2 and a loan is type 1. Both legs require the same currency and accounting rule. The transfer and its journals commit together once both legs succeed. |
 
 The loan input codes are `interestType` 0 for declining and 1 for flat, `amortizationType` 0 for equal principal and 1 for equal installments. For `repaymentFrequencyType` and `interestRateFrequencyType`, 0 means days, 1 weeks, 2 months and 3 years. For a 12% annual rate with monthly repayments, use `interestRatePerPeriod: 12`, `interestRateFrequencyType: 3` and `repaymentFrequencyType: 2`.
 
