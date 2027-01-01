@@ -1,3 +1,5 @@
+// Run `npm run demo` from the repository root.
+
 import { Fineract } from "fineract-typescript";
 import assert from "node:assert/strict";
 

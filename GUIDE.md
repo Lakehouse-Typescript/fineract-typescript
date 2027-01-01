@@ -1,6 +1,6 @@
 # Fineract HTTP and embedded API examples
 
-[Project overview and quick start](README.md)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Features](FEATURES.md)
 
 - [Create a client over HTTP](#create-a-client-over-http)
 - [Embed the library](#embed-the-library)

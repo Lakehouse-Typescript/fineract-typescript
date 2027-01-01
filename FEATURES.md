@@ -1,6 +1,8 @@
 # Supported workflows
 
-Version 0.1 follows the resource names, status IDs and command conventions in the [Apache Fineract reference source](https://github.com/apache/fineract/tree/560656fea0175885dae84856ce5f2ad9aae3c176). The following tables define the scope of this independent implementation.
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Guide](GUIDE.md)
+
+Version 0.1 follows the resource names, status IDs and command conventions in the [Apache Fineract reference source](https://github.com/apache/fineract/tree/560656fea0175885dae84856ce5f2ad9aae3c176). Use the tables below to find the resources and commands available in this independent implementation.
 
 ## HTTP API
 

@@ -12,7 +12,7 @@ Run the [repayment example](examples/run.mjs) from the repository root with a fi
 
 ```sh
 npm ci
-npm run example
+npm run demo
 ```
 
 The customer deposits $500 and repays a $300 loan from savings in three $103 installments. The output shows the remaining balance (`savings: 191`) and interest (`interestPaid: 9`). Debits and credits each total $1,418.
@@ -29,7 +29,18 @@ Set `FINERACT_DB` to a local SQLite file to keep accounts between runs. Use `POR
 
 ## Install from source
 
-From the repository root, install this checkout in a temporary project. The last command prints the version of the installed `fineract-typescript` CLI.
+### Run the local CLI
+
+After `npm install` and `npm run build` in the repository root, use these commands to see the options and version for `fineract-typescript`.
+
+```sh
+npm run --silent cli -- --help
+npm run --silent cli -- --version
+```
+
+### Test the npm archive
+
+Pack the checkout and install the archive in a temporary project. The final command prints the version of `fineract-typescript` from that project.
 
 ```sh
 npm install

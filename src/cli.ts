@@ -8,7 +8,7 @@ const usage = `Usage: fineract-typescript [options]
 Start a local Fineract server on 127.0.0.1.
 
   -h, --help  Show this help
-  --version   Print the package version
+  --version   Print the installed version
 
 Set PORT (default 8080) and FINERACT_DB (default fineract.sqlite) to choose the
 listener port and database. Set FINERACT_TENANT and FINERACT_BUSINESS_DATE to
