@@ -1,4 +1,4 @@
-# Fineract TypeScript
+# Fineract TypeScript - Manage loans, savings and double-entry accounting
 
 Follow a loan from disbursement to repayment and check both sides of the ledger. The Node.js library uses SQLite for savings, loans and double-entry accounting. A local HTTP server exposes a [subset of the Fineract v1 API](FEATURES.md) for integration tests.
 
